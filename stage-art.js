@@ -1,1 +1,1 @@
-setInterval(()=>document.querySelectorAll('.plant-visual').forEach(el=>{const bar=el.closest('.plant-card')?.querySelector('.progress i');if(!bar)return;const progress=parseFloat(bar.style.width)||0;el.innerHTML=growthIcon(progress,{name:'flower',icon:'✿'})}),120);
+setInterval(()=>document.querySelectorAll('.plant-visual').forEach(el=>{const card=el.closest('.plant-card'),bar=card?.querySelector('.progress i');if(!bar)return;const progress=parseFloat(bar.style.width)||0;const next=growthIcon(progress,{name:'flower',icon:'✿'});if(el.innerHTML!==next)el.innerHTML=next}),120);
