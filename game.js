@@ -6,9 +6,16 @@ const plotCount = 6;
 let unlockedPlots = 3;
 let money = 12;
 let plants = Array(plotCount).fill(null);
+const SAVE_KEY = 'sprout-and-sell-save-v1';
+try {
+  const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+  if (saved) { money = Number.isFinite(saved.money) ? saved.money : money; plants = Array.isArray(saved.plants) ? saved.plants : plants; unlockedPlots = saved.unlockedPlots || unlockedPlots; }
+} catch (error) { console.warn('Could not load local save', error); }
+function saveGame(){ localStorage.setItem(SAVE_KEY, JSON.stringify({ money, plants, unlockedPlots })); }
 const stages = [{name:'Seed', icon:'🌰'}, {name:'Sprout', icon:'🌱'}, {name:'Growing', icon:'🌿'}, {name:'Blooming', icon:'🌼'}, {name:'Ready to sell', icon:'🌻'}];
 
 function render(){
+  saveGame();
   moneyEl.textContent = `$${money}`;
   grid.innerHTML = '';
   plants.forEach((plant, index) => {
