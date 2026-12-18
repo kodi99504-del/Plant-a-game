@@ -1,5 +1,5 @@
 const grid=document.querySelector('#garden-grid'),moneyEl=document.querySelector('#money'),tip=document.querySelector('#garden-tip');
-const flowers=[{id:'sunflower',name:'Sunflower',icon:'🌻',cost:3,value:8,unlock:0},{id:'tulip',name:'Tulip',icon:'🌷',cost:15,value:40,unlock:50},{id:'rose',name:'Rose',icon:'🌹',cost:40,value:120,unlock:250},{id:'orchid',name:'Orchid',icon:'🪻',cost:100,value:350,unlock:600}],key='sprout-and-sell-save-v1';
+const flowers=[{id:'sunflower',name:'Sunflower',icon:'',cost:3,value:8,unlock:0},{id:'tulip',name:'Tulip',icon:'',cost:15,value:40,unlock:50},{id:'rose',name:'Rose',icon:'',cost:40,value:120,unlock:250},{id:'orchid',name:'Orchid',icon:'',cost:100,value:350,unlock:600}],key='sprout-and-sell-save-v1';
 let money=12,unlockedPlots=3,plants=Array(6).fill(null),inventory={sunflower:0,tulip:0,rose:0,orchid:0},selectedSeed=null;
 try{const s=JSON.parse(localStorage.getItem(key)||'null');if(s){money=s.money??money;unlockedPlots=s.unlockedPlots??3;plants=s.plants??plants;inventory={...inventory,...(s.inventory||{})}}}catch(e){}
 const save=()=>localStorage.setItem(key,JSON.stringify({money,unlockedPlots,plants,inventory}));
