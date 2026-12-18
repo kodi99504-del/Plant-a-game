@@ -1,44 +1,13 @@
-const grid = document.querySelector('#garden-grid');
-const moneyEl = document.querySelector('#money');
-const tip = document.querySelector('#garden-tip');
-const plantBtn = document.querySelector('#plant-btn');
-const plotCount = 6;
-let unlockedPlots = 3;
-let money = 12;
-let plants = Array(plotCount).fill(null);
-const SAVE_KEY = 'sprout-and-sell-save-v1';
-try {
-  const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-  if (saved) { money = Number.isFinite(saved.money) ? saved.money : money; plants = Array.isArray(saved.plants) ? saved.plants : plants; unlockedPlots = saved.unlockedPlots || unlockedPlots; }
-} catch (error) { console.warn('Could not load local save', error); }
-function saveGame(){ localStorage.setItem(SAVE_KEY, JSON.stringify({ money, plants, unlockedPlots })); }
-const stages = [{name:'Seed', icon:'🌰'}, {name:'Sprout', icon:'🌱'}, {name:'Growing', icon:'🌿'}, {name:'Blooming', icon:'🌼'}, {name:'Ready to sell', icon:'🌻'}];
-
-function render(){
-  saveGame();
-  moneyEl.textContent = `$${money}`;
-  grid.innerHTML = '';
-  plants.forEach((plant, index) => {
-    const plot = document.createElement('div'); plot.className = `plot ${plant ? '' : 'empty'}`;
-    if (index >= unlockedPlots) {
-      plot.className = 'plot locked';
-      plot.innerHTML = `<div class="empty-content"><div>🔒</div><strong>Locked plot</strong><br><small>Unlock for $150</small><button class="unlock">Buy plot · $150</button></div>`;
-      plot.querySelector('.unlock').onclick = () => buyPlot(index);
-    } else if (!plant) { plot.innerHTML = `<div class="empty-content"><div>＋</div>Empty plot<br><small>Plant here</small></div>`; plot.onclick = () => plantSeed(index); }
-    else {
-      const stageIndex = Math.min(4, Math.floor(plant.progress / 25)); const stage = stages[stageIndex];
-      plot.innerHTML = `<div class="plant-card"><div><div class="plant-visual ${stageIndex > 0 && stageIndex < 4 ? 'growing' : ''}">${stage.icon}</div><div class="plant-name">Sunny sunflower</div><div class="stage">${stage.name} · ${Math.round(plant.progress)}%</div><div class="progress"><i style="width:${plant.progress}%"></i></div></div><div class="actions"><button class="water">💧 Water</button>${stageIndex === 4 ? '<button class="sell">Sell +$8</button>' : '<button class="wait" disabled>Keep growing</button>'}</div></div>`;
-      plot.querySelector('.water').onclick = () => water(index);
-      const sell = plot.querySelector('.sell'); if (sell) sell.onclick = () => sellPlant(index);
-    }
-    grid.appendChild(plot);
-  });
-  const growing = plants.filter(Boolean).length; tip.textContent = growing ? `${growing} plant${growing > 1 ? 's are' : ' is'} growing. Keep the soil moist!` : 'You have an empty plot. Plant your first seed!';
-}
-function plantSeed(index){ if(money<3){alert('You need $3 to plant a seed. Sell a harvest first!');return} money-=3; plants[index]={progress:5,lastWatered:Date.now()}; render(); }
-function water(index){ const p=plants[index]; if(!p)return; p.progress=Math.min(100,p.progress+12); p.lastWatered=Date.now(); render(); }
-function sellPlant(index){ money+=8; plants[index]=null; render(); }
-function buyPlot(index){ if(index!==unlockedPlots)return; if(money<150){alert('You need $150 to unlock a new plot. Keep growing and selling!');return} money-=150; unlockedPlots++; render(); }
-setInterval(()=>{ plants.forEach(p=>{if(p && p.progress<100) p.progress=Math.min(100,p.progress+1)}); render(); },1000);
-plantBtn.onclick=()=>{ const index=plants.findIndex((p,i)=>i<unlockedPlots&&!p); if(index<0){alert('All unlocked plots are full. Buy another plot or harvest a plant!');return} plantSeed(index); };
-render();
+const grid=document.querySelector('#garden-grid'),moneyEl=document.querySelector('#money'),tip=document.querySelector('#garden-tip');
+const plotCount=6,SAVE_KEY='sprout-and-sell-save-v1';
+const flowers=[{id:'sunflower',name:'Sunflower',icon:'🌻',cost:3,value:8,unlock:0},{id:'tulip',name:'Tulip',icon:'🌷',cost:15,value:40,unlock:50},{id:'rose',name:'Rose',icon:'🌹',cost:40,value:120,unlock:250},{id:'orchid',name:'Orchid',icon:'🪻',cost:100,value:350,unlock:600}];
+let money=12,unlockedPlots=3,plants=Array(plotCount).fill(null),inventory={sunflower:0,tulip:0,rose:0,orchid:0},selectedSeed=null;
+try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s){money=s.money??money;unlockedPlots=s.unlockedPlots??3;plants=s.plants??plants;inventory={...inventory,...(s.inventory||{})}}}catch(e){}
+function save(){localStorage.setItem(SAVE_KEY,JSON.stringify({money,unlockedPlots,plants,inventory}))}
+function render(){save();moneyEl.textContent=`$${money}`;renderShop();renderInventory();grid.innerHTML='';plants.forEach((p,i)=>{const el=document.createElement('div');el.className='plot';if(i>=unlockedPlots){el.className+=' locked';el.innerHTML='<div class="empty-content"><div>🔒</div><strong>Locked plot</strong><br><small>Unlock for $150</small><button class="unlock">Buy plot · $150</button></div>';el.querySelector('button').onclick=()=>buyPlot(i)}else if(!p){el.className+=' empty';el.innerHTML='<div class="empty-content"><div>＋</div>Empty plot<br><small>Choose a seed from your inventory</small></div>';el.onclick=()=>plantSelected(i)}else{const f=flowers.find(x=>x.id===p.type)||flowers[0],pct=Math.min(100,p.progress);el.innerHTML=`<div class="plant-card"><div><div class="plant-visual">${f.icon}</div><div class="plant-name">${f.name}</div><div class="stage">${pct>=100?'Ready to sell':'Growing'} · ${Math.round(pct)}%</div><div class="progress"><i style="width:${pct}%"></i></div></div><div class="actions"><button class="water">💧 Water</button>${pct>=100?`<button class="sell">Sell +$${f.value}</button>`:'<button disabled>Keep growing</button>'}</div></div>`;el.querySelector('.water').onclick=()=>{p.progress=Math.min(100,p.progress+12);render()};const sell=el.querySelector('.sell');if(sell)sell.onclick=()=>{money+=f.value;plants[i]=null;render()}}grid.appendChild(el)});tip.textContent=selectedSeed?`Selected ${flowers.find(f=>f.id===selectedSeed).name}. Click an empty plot to plant it.`:'Buy a seed in the shop, then select it from your inventory.'}
+function renderShop(){const s=document.querySelector('#shop-list');if(!s)return;s.innerHTML=flowers.map(f=>`<div class="shop-item"><span class="shop-icon">${f.icon}</span><div><strong>${f.name}</strong><small>Buy $${f.cost} · Sell $${f.value}</small></div><button data-buy="${f.id}" ${money<f.cost||money<f.unlock?'disabled':''}>${money<f.unlock?'🔒 Unlock at $'+f.unlock:'Buy'}</button></div>`).join('');s.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buySeed(b.dataset.buy))}
+function renderInventory(){const s=document.querySelector('#inventory-list');if(!s)return;s.innerHTML=flowers.map(f=>`<button class="seed-item ${selectedSeed===f.id?'selected':''}" data-seed="${f.id}" ${!inventory[f.id]?'disabled':''}><span>${f.icon}</span><b>${f.name}</b><small>x${inventory[f.id]||0}</small></button>`).join('');s.querySelectorAll('[data-seed]').forEach(b=>b.onclick=()=>{selectedSeed=b.dataset.seed;render()})}
+function buySeed(id){const f=flowers.find(x=>x.id===id);if(money<f.cost||money<f.unlock)return;money-=f.cost;inventory[id]++;render()}
+function plantSelected(i){if(!selectedSeed||!inventory[selectedSeed]){alert('Buy and select a seed from your inventory first.');return}plants[i]={type:selectedSeed,progress:5};inventory[selectedSeed]--;selectedSeed=null;render()}
+function buyPlot(i){if(i!==unlockedPlots||money<150)return;money-=150;unlockedPlots++;render()}
+setInterval(()=>{plants.forEach(p=>{if(p&&p.progress<100)p.progress=Math.min(100,p.progress+1)});render()},1000);render();
