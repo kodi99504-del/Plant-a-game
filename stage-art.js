@@ -1,1 +1,0 @@
-setInterval(()=>document.querySelectorAll('.plant-visual').forEach(el=>{const card=el.closest('.plant-card'),bar=card?.querySelector('.progress i');if(!bar)return;const progress=parseFloat(bar.style.width)||0;const next=growthIcon(progress,{name:'flower',icon:''});if(el.innerHTML!==next)el.innerHTML=next}),120);
